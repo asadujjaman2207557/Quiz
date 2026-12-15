@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Class Quiz — Dept. of CSE, VU</title>
+<title>Industrial Attachment Quiz — Dept. of CSE, VU</title>
 <style>
 :root{--bg:#eef2f6;--card:#fff;--ink:#14283d;--line:#c3cfdb;--accent:#0b5cad;--warn:#a4161a;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1b29;--card:#182a3e;--ink:#e8eef5;--line:#35495f;--accent:#2f7fd0;--warn:#d6454a;color-scheme:dark}}
@@ -12,6 +13,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans
 main{max-width:640px;margin:auto;padding:20px}
 section,#warn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
 h1{font-size:1.4rem;margin:0 0 12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+header .logo{background:#fff;border-radius:8px;padding:6px 10px}
+header img{display:block;height:72px;width:auto}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px;text-align:center}
+.facts div{border:1px solid var(--line);border-radius:6px;padding:8px 4px}
+.facts b{display:block;font-size:1.25rem}
+ol.rules{padding-left:22px;margin:0 0 16px}
 input[type=text],input[type=password]{width:100%;padding:11px;margin:4px 0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;user-select:text;-webkit-user-select:text}
 button{font:inherit;padding:11px 18px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
 button:disabled{opacity:.4}
@@ -27,12 +35,27 @@ button:disabled{opacity:.4}
 </head>
 <body>
 <main>
+  <header>
+    <div class="logo"><img src="vu-logo.png" alt="Varendra University"></div>
+    <div class="logo"><img src="cse-logo.png" alt="Dept. of CSE, Varendra University"></div>
+  </header>
   <section id="start">
-    <h1>Class Quiz</h1>
+    <h1>Course: Industrial Attachment</h1>
+    <div class="facts">
+      <div><b>30</b>MCQs</div><div><b>20 min</b>Time limit</div><div><b>0.5</b>Marks each (total 15)</div>
+    </div>
     <label>Student ID<input type="text" id="sid" autocomplete="off"></label>
     <label>Full name<input type="text" id="name" autocomplete="off"></label>
     <label>Quiz code (from your teacher)<input type="password" id="code"></label>
-    <p>Stay on this page in full screen. Switching tabs or apps, minimising, or leaving full screen counts as a violation and can submit your quiz. Turn on Do Not Disturb first.</p>
+    <h2 style="font-size:1.1rem;margin:0 0 6px">Instructions</h2>
+    <ol class="rules">
+      <li>Each question has one correct answer. There is no negative marking.</li>
+      <li>The timer starts when you press Start and cannot be paused.</li>
+      <li>Stay on this page in full screen. Switching tabs or apps, minimising, or leaving full screen is a violation. After the warning, the next violation submits your quiz.</li>
+      <li>Turn on Do Not Disturb before you start. Calls and notifications can count as violations.</li>
+      <li>Do not reload or close the page. That submits your quiz at once.</li>
+      <li>Each ID can be used once. Taking screenshots or sharing questions is not allowed.</li>
+    </ol>
     <button id="go">Start quiz</button>
     <p id="msg" role="alert"></p>
   </section>
@@ -145,7 +168,7 @@ async function send(){
     if (!r.ok) throw new Error(r.error);
     store(null);
     $('dtitle').textContent = 'Quiz submitted';
-    $('dtext').textContent = `Reason: ${pending.reason}.` + (r.score === undefined ? '' : ` Score: ${r.score} of ${r.total}.`);
+    $('dtext').textContent = `Reason: ${pending.reason}.` + (r.score === undefined ? '' : ` Marks: ${r.score} of ${r.total}.`);
     if (document.fullscreenElement) document.exitFullscreen();
   } catch(e) {
     $('dtitle').textContent = 'Not sent yet';
