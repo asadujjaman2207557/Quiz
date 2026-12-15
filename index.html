@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industrial Attachment Quiz — Dept. of CSE, VU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4f6f8; --card:#fff; --ink:#1c2230; --muted:#5d6676; --line:#d8dde3;
+  --brand:#b5432a; --brand-dark:#933420; --brand-tint:#fbeee9;
+  --ok:#1f7a4d; --ok-tint:#e6f3ec; --amber:#a15c00; --amber-tint:#fdf0d9; --red:#b3261e; --red-tint:#fbe9e7;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --serif:'Source Serif 4',Georgia,serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:90px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 var(--sans);user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+[hidden]{display:none!important}
+
+/* Top bar */
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top .in{max-width:1080px;margin:auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.top img{display:block;height:56px;width:auto}
+.top .title{text-align:center;line-height:1.25}
+.top .title b{display:block;font:600 1.15rem var(--serif)}
+.top .title span{color:var(--muted);font-size:.85rem}
+main{max-width:1080px;margin:auto;padding:24px 20px 60px}
+
+/* Cards, forms, buttons */
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;box-shadow:0 1px 3px rgba(20,30,50,.06)}
+h1,h2{font-family:var(--serif);margin:0 0 12px;line-height:1.25}
+h1{font-size:1.6rem} h2{font-size:1.2rem}
+label{display:block;font-weight:500;font-size:.92rem}
+input[type=text],input[type=password]{width:100%;margin:6px 0 16px;padding:12px;font:inherit;color:var(--ink);background:#fff;border:1px solid #aeb3bd;border-radius:6px;user-select:text;-webkit-user-select:text}
+input[type=text]:focus,input[type=password]:focus{border-color:var(--brand);outline:3px solid var(--brand-tint)}
+.btn{padding:12px 22px;border:1px solid transparent;border-radius:6px;font-weight:600;background:var(--brand);color:#fff}
+.btn:hover{background:var(--brand-dark)}
+.btn.alt{background:#fff;color:var(--ink);border-color:#aeb3bd} .btn.alt:hover{background:var(--paper)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+.err{color:var(--red);min-height:1.5em;margin:10px 0 0;font-size:.92rem}
+
+/* Start screen */
+.start{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 22px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.facts div{padding:14px 8px;text-align:center;color:var(--muted);font-size:.85rem}
+.facts div+div{border-left:1px solid var(--line)}
+.facts b{display:block;color:var(--ink);font:600 1.6rem var(--serif)}
+ol.rules{margin:0;padding-left:22px} ol.rules li{margin-bottom:9px;padding-left:4px}
+ol.rules li::marker{color:var(--brand);font-weight:600}
+
+/* Quiz */
+.qbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.qbar .in{max-width:1080px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:20px}
+.who{min-width:0;line-height:1.3;font-size:.9rem} .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{color:var(--muted)}
+.prog{flex:1} .prog small{color:var(--muted);font-size:.82rem}
+.track{height:6px;background:#e4e8ec;border-radius:3px;overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%;width:0;background:var(--brand);transition:width .25s}
+#time{font:600 1.25rem var(--sans);font-variant-numeric:tabular-nums;padding:6px 14px;border-radius:6px;background:var(--paper);border:1px solid var(--line);white-space:nowrap}
+#time.low{background:var(--amber-tint);border-color:var(--amber);color:var(--amber)}
+#time.crit{background:var(--red-tint);border-color:var(--red);color:var(--red)}
+.quiz{display:grid;grid-template-columns:1fr 270px;gap:24px;align-items:start}
+.qno{color:var(--muted);font-size:.88rem;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+#q{font:500 1.3rem/1.5 var(--serif);margin:0 0 20px}
+.opt{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;margin:10px 0;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;background:#fff}
+.opt:hover{border-color:#9aa1ad}
+.opt input{position:absolute;opacity:0}
+.opt .k{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #9aa1ad;display:grid;place-items:center;font-weight:600;font-size:.88rem;color:var(--muted)}
+.opt.on{border-color:var(--brand);background:var(--brand-tint)}
+.opt.on .k{background:var(--brand);border-color:var(--brand);color:#fff}
+.opt:has(input:focus-visible){outline:3px solid #2b6cb0;outline-offset:2px}
+.acts{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+.acts .l{display:flex;gap:10px}
+.link{background:none;border:0;color:var(--brand-dark);font-weight:500;padding:4px 0;text-decoration:underline}
+.side h2{font-size:1rem}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:16px}
+.nav button{position:relative;aspect-ratio:1;border:1.5px solid var(--line);border-radius:6px;background:#fff;font-weight:500;color:var(--muted)}
+.nav button.a{background:var(--ok-tint);border-color:var(--ok);color:var(--ok)}
+.nav button.c{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink);color:var(--ink)}
+.nav button.f::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.legend{display:grid;gap:4px;font-size:.82rem;color:var(--muted);margin-bottom:16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1.5px solid var(--line)}
+
+/* Overlays */
+.veil{position:fixed;inset:0;z-index:20;background:rgba(20,24,34,.72);display:grid;place-items:center;padding:20px}
+.dlg{background:#fff;border-radius:10px;max-width:460px;width:100%;padding:28px;border-top:6px solid var(--brand)}
+.dlg.bad{border-top-color:var(--red)}
+.dots{display:flex;gap:6px;margin:12px 0}
+.dots i{width:12px;height:12px;border-radius:50%;background:#dde2e7} .dots i.x{background:var(--red)}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.sum{display:flex;gap:10px;margin:14px 0}
+.sum div{flex:1;text-align:center;padding:10px;border-radius:8px;background:var(--paper)}
+.sum b{display:block;font:600 1.5rem var(--serif)}
+#mark{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:.07;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden;font-size:1.3rem;font-weight:600}
+#mark span{transform:rotate(-25deg);padding:34px}
+
+/* Done */
+.done{max-width:520px;margin:30px auto;text-align:center}
+.tick{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:2rem;background:var(--ok-tint);color:var(--ok)}
+.tick.wait{background:var(--amber-tint);color:var(--amber)}
+
+@media (max-width:860px){
+  .start,.quiz{grid-template-columns:1fr}
+  .side{order:2}
+  .top img{height:44px}
+  .qbar .in{flex-wrap:wrap;gap:8px 14px}.who{order:1;flex:1}#time{order:2}.prog{order:3;flex-basis:100%}
+  .nav{grid-template-columns:repeat(6,1fr)}
+}
+@media (max-width:480px){main{padding:16px 12px 50px}.card{padding:18px}#q{font-size:1.15rem}.top .title b{font-size:1rem}.top .title span{display:none}.btn{padding:12px 16px}}
+@media (prefers-reduced-motion:reduce){.track i{transition:none}}
+@media print{body{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <img src="vu-logo.png" alt="Varendra University">
+  <div class="title"><b>Industrial Attachment</b><span>Quiz, Department of CSE</span></div>
+  <img src="cse-logo.png" alt="Dept. of CSE, Varendra University">
+</div></header>
+
+<div class="qbar" id="qbar" hidden><div class="in">
+  <div class="who"><b id="who"></b><span id="whoid"></span></div>
+  <div class="prog"><small id="progtxt"></small><div class="track"><i id="progbar"></i></div></div>
+  <div id="time" aria-live="off"></div>
+</div></div>
+
+<main>
+  <div class="start" id="start">
+    <section class="card">
+      <h1>Before you begin</h1>
+      <div class="facts"><div><b>30</b>MCQs</div><div><b>20 min</b>Time limit</div><div><b>0.5</b>Marks each, 15 total</div></div>
+      <h2>Instructions</h2>
+      <ol class="rules">
+        <li>Each question has one correct answer. There is no negative marking.</li>
+        <li>The timer starts when you press Start and cannot be paused.</li>
+        <li>Stay on this page in full screen. Switching tabs or apps, minimising, or leaving full screen is a violation. After the warning, the next violation submits your quiz.</li>
+        <li>Turn on Do Not Disturb first. Calls and notifications can count as violations.</li>
+        <li>Do not reload or close the page. That submits your quiz at once.</li>
+        <li>Each ID can be used once. Screenshots and sharing questions are not allowed.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>Sign in</h2>
+      <label>Student ID<input type="text" id="sid" autocomplete="off" inputmode="numeric"></label>
+      <label>Full name<input type="text" id="name" autocomplete="off"></label>
+      <label>Quiz code<input type="password" id="code" autocomplete="off"></label>
+      <button class="btn block" id="go">Start quiz</button>
+      <p class="err" id="msg" role="alert"></p>
+    </section>
+  </div>
+
+  <div class="quiz" id="quiz" hidden>
+    <section class="card">
+      <div class="qno"><span id="count"></span><button class="link" id="flag"></button></div>
+      <p id="q"></p>
+      <div id="opts" role="radiogroup" aria-label="Answer choices"></div>
+      <div class="acts">
+        <div class="l"><button class="btn alt" id="prev">Previous</button><button class="btn" id="next">Next</button></div>
+        <button class="link" id="clear">Clear answer</button>
+      </div>
+    </section>
+    <aside class="card side">
+      <h2>Questions</h2>
+      <div class="nav" id="nav"></div>
+      <div class="legend">
+        <span><i style="background:var(--ok-tint);border-color:var(--ok)"></i>Answered</span>
+        <span><i></i>Not answered</span>
+        <span><i style="background:var(--amber);border-color:var(--amber)"></i>Marked for review</span>
+      </div>
+      <button class="btn block" id="finish">Review and submit</button>
+    </aside>
+  </div>
+
+  <section class="card done" id="done" hidden>
+    <div class="tick" id="dicon">&#10003;</div>
+    <h1 id="dtitle"></h1><p id="dtext"></p>
+    <button class="btn" id="retry" hidden>Send again</button>
+  </section>
+</main>
+
+<div class="veil" id="warn" hidden><div class="dlg bad" role="alertdialog" aria-labelledby="wh">
+  <h2 id="wh">You left the quiz</h2>
+  <p id="wtext"></p>
+  <div class="dots" id="wdots"></div>
+  <p>After your last warning, the next violation submits your quiz.</p>
+  <div class="row"><button class="btn" id="back">Return to quiz</button></div>
+</div></div>
+
+<div class="veil" id="review" hidden><div class="dlg" role="dialog" aria-labelledby="rh">
+  <h2 id="rh">Submit your quiz?</h2>
+  <div class="sum"><div><b id="rA"></b>Answered</div><div><b id="rU"></b>Not answered</div><div><b id="rT"></b>Left</div></div>
+  <p id="rlist"></p>
+  <div class="row"><button class="btn alt" id="keep">Keep working</button><button class="btn" id="sure">Submit quiz</button></div>
+</div></div>
+<div id="mark"></div>
+
+<script>
+// PASTE your Apps Script web app URL here
+const API_URL = 'PASTE_WEB_APP_URL_HERE';
+
+const $ = id => document.getElementById(id);
+const KEY = 'quizSession';
+let S = null, active = false, i = 0, last = 0, timer, saveTimer, pending;
+
+async function api(data, keepalive){
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data), keepalive});
+  return r.json();
+}
+const store = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch(e){} };
+const base = action => ({action, id:S.id, token:S.token, answers:S.answers, violations:S.violations});
+const show = id => { $('start').hidden = id !== 'start'; $('quiz').hidden = id !== 'quiz'; $('done').hidden = id !== 'done'; $('qbar').hidden = id !== 'quiz'; };
+const fullscreen = () => { const e = document.documentElement; if (e.requestFullscreen) e.requestFullscreen().catch(()=>{}); };
+const answered = () => S.qs.filter(q => S.answers[q.id]).length;
+
+$('go').onclick = async () => {
+  const id = $('sid').value.trim(), name = $('name').value.trim(), code = $('code').value.trim();
+  if (!id || !name || !code) return $('msg').textContent = 'Fill in your ID, name and quiz code.';
+  fullscreen();
+  $('go').disabled = true; $('go').textContent = 'Loading…'; $('msg').textContent = '';
+  try {
+    const r = await api({action:'start', id, name, code});
+    if (!r.ok) throw new Error(r.error);
+    S = {id, name, token:r.token, qs:r.questions, max:r.maxWarnings, end:Date.now()+r.seconds*1000, answers:{}, flags:{}, violations:0};
+    store(S);
+    for (let n = 0; n < 24; n++) $('mark').appendChild(document.createElement('span')).textContent = id;
+    $('who').textContent = name; $('whoid').textContent = 'ID ' + id;
+    active = true; last = Date.now(); i = 0; show('quiz'); render(); tick(); timer = setInterval(tick, 500);
+  } catch(e) {
+    $('msg').textContent = e.message || 'Could not connect. Check your internet and try again.';
+    $('go').disabled = false; $('go').textContent = 'Start quiz';
+  }
+};
+
+function changed(){
+  store(S); clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => active && api(base('save')).catch(()=>{}), 1500);
+  render();
+}
+
+function render(){
+  const q = S.qs[i], n = S.qs.length, done = answered();
+  $('count').textContent = `Question ${i+1} of ${n}`;
+  $('q').textContent = q.text;
+  $('flag').textContent = S.flags[q.id] ? 'Remove review mark' : 'Mark for review';
+  $('opts').replaceChildren(...q.options.map((o, k) => {
+    const label = document.createElement('label'), radio = document.createElement('input'), badge = document.createElement('span'), text = document.createElement('span');
+    const on = S.answers[q.id] === o.key;
+    label.className = 'opt' + (on ? ' on' : ''); radio.type = 'radio'; radio.name = 'a'; radio.checked = on;
+    badge.className = 'k'; badge.textContent = 'ABCD'[k]; text.textContent = o.text;
+    radio.onchange = () => { S.answers[q.id] = o.key; changed(); };
+    label.append(radio, badge, text); return label;
+  }));
+  $('prev').disabled = i === 0; $('next').disabled = i === n-1;
+  $('progtxt').textContent = `${done} of ${n} answered`;
+  $('progbar').style.width = (done / n * 100) + '%';
+  $('nav').replaceChildren(...S.qs.map((x, k) => {
+    const b = document.createElement('button');
+    b.textContent = k+1; b.setAttribute('aria-label', `Question ${k+1}` + (S.answers[x.id] ? ', answered' : ''));
+    b.className = (S.answers[x.id] ? 'a ' : '') + (k === i ? 'c ' : '') + (S.flags[x.id] ? 'f' : '');
+    b.onclick = () => { i = k; render(); };
+    return b;
+  }));
+}
+$('prev').onclick = () => { i--; render(); };
+$('next').onclick = () => { i++; render(); };
+$('clear').onclick = () => { delete S.answers[S.qs[i].id]; changed(); };
+$('flag').onclick = () => { const id = S.qs[i].id; S.flags[id] ? delete S.flags[id] : S.flags[id] = 1; store(S); render(); };
+document.addEventListener('keydown', e => {
+  if (!active || !$('review').hidden || !$('warn').hidden) return;
+  if (e.key === 'ArrowRight' && i < S.qs.length-1) { i++; render(); }
+  else if (e.key === 'ArrowLeft' && i > 0) { i--; render(); }
+  else if (/^[1-4]$/.test(e.key)) { const o = S.qs[i].options[e.key-1]; if (o) { S.answers[S.qs[i].id] = o.key; changed(); } }
+});
+
+$('finish').onclick = () => {
+  const done = answered(), left = S.qs.length - done;
+  $('rA').textContent = done; $('rU').textContent = left;
+  $('rT').textContent = $('time').textContent.replace(' left','');
+  const miss = S.qs.map((q, k) => S.answers[q.id] ? 0 : k+1).filter(Boolean);
+  $('rlist').textContent = left ? `Not answered: ${miss.join(', ')}.` : 'You answered every question. You cannot change answers after you submit.';
+  $('review').hidden = false;
+};
+$('keep').onclick = () => $('review').hidden = true;
+$('sure').onclick = () => submit('Finished');
+
+function tick(){
+  const s = Math.max(0, Math.round((S.end - Date.now())/1000));
+  $('time').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} left`;
+  $('time').className = s <= 60 ? 'crit' : s <= 300 ? 'low' : '';
+  if (!s) submit('Time up');
+}
+
+function violate(reason){
+  if (!active || Date.now() - last < 2000) return;   // one exit fires several events
+  last = Date.now(); S.violations++; store(S);
+  if (S.violations > S.max) return submit(reason);
+  api({...base('violation'), reason}, true).catch(()=>{});
+  $('wtext').textContent = `${reason}. This is warning ${S.violations} of ${S.max}.`;
+  $('wdots').replaceChildren(...Array.from({length:S.max}, (_, k) => Object.assign(document.createElement('i'), {className: k < S.violations ? 'x' : ''})));
+  $('warn').hidden = false; $('review').hidden = true; $('quiz').hidden = true; $('qbar').hidden = true;
+}
+$('back').onclick = () => { fullscreen(); last = Date.now(); $('warn').hidden = true; $('quiz').hidden = false; $('qbar').hidden = false; };
+
+document.addEventListener('visibilitychange', () => document.hidden && violate('Switched tab or app'));
+window.addEventListener('blur', () => setTimeout(() => document.hasFocus() || violate('Window lost focus'), 300));
+document.addEventListener('fullscreenchange', () => document.fullscreenElement || violate('Left full screen'));
+window.addEventListener('pagehide', () => active && submit('Closed or reloaded page'));
+['contextmenu','copy','cut','paste','dragstart'].forEach(t => document.addEventListener(t, e => active && e.preventDefault()));
+
+function submit(reason){
+  if (!active) return;
+  active = false; clearInterval(timer); clearTimeout(saveTimer);
+  pending = {...base('submit'), reason}; store({...S, pending});
+  send();
+}
+async function send(){
+  show('done'); $('warn').hidden = true; $('review').hidden = true; $('mark').replaceChildren(); $('retry').hidden = true;
+  $('dicon').className = 'tick wait'; $('dicon').textContent = '…';
+  $('dtitle').textContent = 'Submitting…'; $('dtext').textContent = 'Keep this page open.';
+  try {
+    const r = await api(pending, true);
+    if (!r.ok) throw new Error(r.error);
+    store(null);
+    $('dicon').className = 'tick'; $('dicon').textContent = '\u2713';
+    $('dtitle').textContent = 'Quiz submitted';
+    $('dtext').textContent = `Reason: ${pending.reason}.` + (r.score === undefined ? ' Your teacher will share the result.' : ` Marks: ${r.score} of ${r.total}.`);
+    if (document.fullscreenElement) document.exitFullscreen();
+  } catch(e) {
+    $('dtitle').textContent = 'Not sent yet';
+    $('dtext').textContent = (e.message || 'No connection') + '. Check your internet, then send again.';
+    $('retry').hidden = false;
+  }
+}
+$('retry').onclick = send;
+
+// A reload during a quiz submits what was saved
+try {
+  const old = JSON.parse(localStorage.getItem(KEY));
+  if (old) { S = old; pending = old.pending || {...base('submit'), reason:'Closed or reloaded page'}; send(); }
+} catch(e){}
+</script>
+</body>
+</html>
