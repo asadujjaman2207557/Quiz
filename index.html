@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Quiz — Dept. of CSE, VU</title>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14283d;--line:#c3cfdb;--accent:#0b5cad;--warn:#a4161a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b29;--card:#182a3e;--ink:#e8eef5;--line:#35495f;--accent:#2f7fd0;--warn:#d6454a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+main{max-width:640px;margin:auto;padding:20px}
+section,#warn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+h1{font-size:1.4rem;margin:0 0 12px}
+input[type=text],input[type=password]{width:100%;padding:11px;margin:4px 0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;user-select:text;-webkit-user-select:text}
+button{font:inherit;padding:11px 18px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.4}
+.opt{display:flex;gap:10px;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.bar{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+#time{font-weight:700;font-variant-numeric:tabular-nums}
+#warn{position:fixed;inset:20px;z-index:3;border:3px solid var(--warn);display:flex;flex-direction:column;justify-content:center;text-align:center}
+#mark{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.09;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden;font-size:1.3rem}
+#mark span{transform:rotate(-25deg);padding:34px}
+[hidden]{display:none!important}
+@media print{body{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1>Class Quiz</h1>
+    <label>Student ID<input type="text" id="sid" autocomplete="off"></label>
+    <label>Full name<input type="text" id="name" autocomplete="off"></label>
+    <label>Quiz code (from your teacher)<input type="password" id="code"></label>
+    <p>Stay on this page in full screen. Switching tabs or apps, minimising, or leaving full screen counts as a violation and can submit your quiz. Turn on Do Not Disturb first.</p>
+    <button id="go">Start quiz</button>
+    <p id="msg" role="alert"></p>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="bar"><span id="count"></span><span id="time"></span></div>
+    <p id="q"></p>
+    <div id="opts"></div>
+    <div class="bar"><button id="prev">Previous</button><button id="next">Next</button><button id="finish">Submit quiz</button></div>
+  </section>
+
+  <section id="done" hidden><h1 id="dtitle"></h1><p id="dtext"></p><button id="retry" hidden>Send again</button></section>
+</main>
+<div id="warn" hidden><h1>You left the quiz</h1><p id="wtext"></p><p><button id="back">Return to quiz</button></p></div>
+<div id="mark"></div>
+
+<script>
+// PASTE your Apps Script web app URL here
+const API_URL = 'https://script.google.com/macros/s/AKfycbwdZ2731pgoQIR_BEC5x1Uuganfv3C-fhYXyRLPFh_vOtH6xxNeQxPC9ba0f7dOPpFP/exec';
+
+const $ = id => document.getElementById(id);
+const KEY = 'quizSession';
+let S = null, active = false, i = 0, last = 0, timer, saveTimer, pending;
+
+async function api(data, keepalive){
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data), keepalive});
+  return r.json();
+}
+const store = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch(e){} };
+const base = action => ({action, id:S.id, token:S.token, answers:S.answers, violations:S.violations});
+const show = id => ['start','quiz','done'].forEach(s => $(s).hidden = s !== id);
+const fullscreen = () => { const e = document.documentElement; if (e.requestFullscreen) e.requestFullscreen().catch(()=>{}); };
+
+$('go').onclick = async () => {
+  const id = $('sid').value.trim(), name = $('name').value.trim(), code = $('code').value.trim();
+  if (!id || !name || !code) return $('msg').textContent = 'Fill in all three fields.';
+  fullscreen();
+  $('go').disabled = true; $('msg').textContent = 'Loading…';
+  try {
+    const r = await api({action:'start', id, name, code});
+    if (!r.ok) throw new Error(r.error);
+    S = {id, token:r.token, qs:r.questions, max:r.maxWarnings, end:Date.now()+r.seconds*1000, answers:{}, violations:0};
+    store(S);
+    for (let n = 0; n < 24; n++) $('mark').appendChild(document.createElement('span')).textContent = id;
+    active = true; last = Date.now(); show('quiz'); render(); tick(); timer = setInterval(tick, 500);
+  } catch(e) {
+    $('msg').textContent = e.message || 'Could not connect. Check your internet and try again.';
+    $('go').disabled = false;
+  }
+};
+
+function render(){
+  const q = S.qs[i];
+  $('count').textContent = `Question ${i+1} of ${S.qs.length}`;
+  $('q').textContent = q.text;
+  $('opts').replaceChildren(...q.options.map(o => {
+    const label = document.createElement('label'), radio = document.createElement('input'), text = document.createElement('span');
+    label.className = 'opt'; radio.type = 'radio'; radio.name = 'a'; radio.checked = S.answers[q.id] === o.key; text.textContent = o.text;
+    radio.onchange = () => {
+      S.answers[q.id] = o.key; store(S);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => active && api(base('save')).catch(()=>{}), 1500);
+    };
+    label.append(radio, text); return label;
+  }));
+  $('prev').disabled = i === 0; $('next').disabled = i === S.qs.length-1;
+  $('finish').textContent = 'Submit quiz'; delete $('finish').dataset.sure;
+}
+$('prev').onclick = () => { i--; render(); };
+$('next').onclick = () => { i++; render(); };
+$('finish').onclick = () => {
+  const b = $('finish');
+  if (b.dataset.sure) return submit('Finished');
+  b.dataset.sure = 1; b.textContent = 'Tap again to submit';
+};
+
+function tick(){
+  const s = Math.max(0, Math.round((S.end - Date.now())/1000));
+  $('time').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} left`;
+  if (!s) submit('Time up');
+}
+
+function violate(reason){
+  if (!active || Date.now() - last < 2000) return;   // one exit fires several events
+  last = Date.now(); S.violations++; store(S);
+  if (S.violations > S.max) return submit(reason);
+  api({...base('violation'), reason}, true).catch(()=>{});
+  $('wtext').textContent = `${reason}. Warning ${S.violations} of ${S.max}. After the last warning, the next violation submits your quiz.`;
+  $('warn').hidden = false; $('quiz').hidden = true;
+}
+$('back').onclick = () => { fullscreen(); last = Date.now(); $('warn').hidden = true; $('quiz').hidden = false; };
+
+document.addEventListener('visibilitychange', () => document.hidden && violate('Switched tab or app'));
+window.addEventListener('blur', () => setTimeout(() => document.hasFocus() || violate('Window lost focus'), 300));
+document.addEventListener('fullscreenchange', () => document.fullscreenElement || violate('Left full screen'));
+window.addEventListener('pagehide', () => active && submit('Closed or reloaded page'));
+['contextmenu','copy','cut','paste','dragstart'].forEach(t => document.addEventListener(t, e => active && e.preventDefault()));
+
+function submit(reason){
+  if (!active) return;
+  active = false; clearInterval(timer); clearTimeout(saveTimer);
+  pending = {...base('submit'), reason}; store({...S, pending});
+  send();
+}
+async function send(){
+  show('done'); $('warn').hidden = true; $('mark').replaceChildren(); $('retry').hidden = true;
+  $('dtitle').textContent = 'Submitting…'; $('dtext').textContent = 'Keep this page open.';
+  try {
+    const r = await api(pending, true);
+    if (!r.ok) throw new Error(r.error);
+    store(null);
+    $('dtitle').textContent = 'Quiz submitted';
+    $('dtext').textContent = `Reason: ${pending.reason}.` + (r.score === undefined ? '' : ` Score: ${r.score} of ${r.total}.`);
+    if (document.fullscreenElement) document.exitFullscreen();
+  } catch(e) {
+    $('dtitle').textContent = 'Not sent yet';
+    $('dtext').textContent = e.message + '. Check your internet, then send again.';
+    $('retry').hidden = false;
+  }
+}
+$('retry').onclick = send;
+
+// A reload during a quiz submits what was saved
+try {
+  const old = JSON.parse(localStorage.getItem(KEY));
+  if (old) { S = old; pending = old.pending || {...base('submit'), reason:'Closed or reloaded page'}; send(); }
+} catch(e){}
+</script>
+</body>
+</html>
